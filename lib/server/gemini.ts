@@ -1,5 +1,5 @@
 // Google Gemini API (REST, SSE streaming & JSON mode) for StudyTok v2.
-// Default model: gemini-4-hydrogen ($1.5/1M input, $7.5/1M output, thinkingLevel LOW).
+// Includes automatic retry + model fallback on 503 (high demand) / 429 (rate limit).
 import { AiError } from "@/lib/server/errors";
 
 export interface GeminiUsage {
@@ -36,12 +36,11 @@ export interface GeminiCall {
   onText?: (seen: string) => void;
 }
 
-export async function callGemini(
-  c: GeminiCall
+async function callSingleModel(
+  c: GeminiCall,
+  model: string,
+  key: string
 ): Promise<{ text: string; usage: GeminiUsage; model: string; truncated: boolean }> {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new AiError("GEMINI_API_KEY가 설정되지 않았어요", "NO_KEY", 503);
-
   const ctrl = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -73,7 +72,7 @@ export async function callGemini(
   }
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    c.model
+    model
   )}:streamGenerateContent?alt=sse`;
 
   let seen = "";
@@ -95,14 +94,14 @@ export async function callGemini(
     if (!res.ok || !res.body) {
       const msg = await res.text().catch(() => "");
       const code =
-        res.status === 429
+        res.status === 429 || res.status === 503
           ? "BUSY"
           : res.status === 400 && /too long|token/i.test(msg)
             ? "TOO_BIG"
             : res.status === 401 || res.status === 403
               ? "BAD_KEY"
               : "UPSTREAM";
-      throw new AiError(`Gemini 오류 (${res.status}): ${msg.slice(0, 140)}`, code, res.status === 429 ? 429 : 502);
+      throw new AiError(`Gemini 오류 (${res.status}): ${msg.slice(0, 140)}`, code, res.status);
     }
 
     const reader = res.body.getReader();
@@ -154,7 +153,7 @@ export async function callGemini(
     throw new AiError("이 내용으로는 만들 수 없다는 응답을 받았어요", "REFUSED", 422);
   }
 
-  const pr = PRICE[c.model] ?? PRICE["gemini-4-hydrogen"];
+  const pr = PRICE[model] ?? PRICE["gemini-4-hydrogen"];
   const input = um.promptTokenCount ?? 0;
   const cacheRead = um.cachedContentTokenCount ?? 0;
   const thoughts = um.thoughtsTokenCount ?? 0;
@@ -165,7 +164,34 @@ export async function callGemini(
   return {
     text: seen,
     usage: { calls: 1, input, output, cacheRead, cacheWrite: 0, thoughts, usd },
-    model: c.model,
+    model,
     truncated: finish === "MAX_TOKENS",
   };
+}
+
+export async function callGemini(
+  c: GeminiCall
+): Promise<{ text: string; usage: GeminiUsage; model: string; truncated: boolean }> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new AiError("GEMINI_API_KEY가 설정되지 않았어요", "NO_KEY", 503);
+
+  // Automatic fallback chain if primary model hits 503/429 spike
+  const fallbacks = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-4-neon"];
+  const candidates = [c.model, ...fallbacks.filter((m) => m !== c.model)];
+
+  let lastErr: unknown = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      return await callSingleModel(c, model, key);
+    } catch (e) {
+      lastErr = e;
+      const err = e instanceof AiError ? e : null;
+      const retryable = err && (err.code === "BUSY" || err.status === 503 || err.status === 429);
+      if (!retryable || c.signal?.aborted) throw e;
+      console.warn(`[gemini] ${model} 일시 혼잡(${err.status}), 다음 모델로 자동 전환`);
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  throw lastErr;
 }
