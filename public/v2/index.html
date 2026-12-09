@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>StudyTok — 전공 PDF 도파민 썰 쇼츠</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+  <link rel="stylesheet" href="/v2/tg-visuals-v2.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --panel: #131A2A;
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #3B82F6;
+      --yellow: #FFE14D;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 54px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; letter-spacing: -0.02em; }
+    .brand i { color: var(--yellow); font-style: normal; }
+    .hud { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+    .pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #E2E8F0;
+      font-weight: 600;
+    }
+    .pill.is-neon { border-color: rgba(16, 185, 129, 0.5); color: #6EE7B7; }
+    .btn-sm {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Upload / Landing */
+    .landing {
+      height: calc(100vh - 54px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .hero {
+      max-width: 520px;
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 225, 77, 0.14);
+      color: var(--yellow);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 { margin: 0 0 10px; font-size: 26px; font-weight: 900; line-height: 1.3; letter-spacing: -0.02em; }
+    .hero p { margin: 0 0 22px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+    .dropzone {
+      border: 2px dashed rgba(59, 130, 246, 0.5);
+      border-radius: 18px;
+      padding: 26px 16px;
+      background: rgba(59, 130, 246, 0.06);
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.is-drag { border-color: var(--yellow); background: rgba(255, 225, 77, 0.08); }
+    .dropzone strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .dropzone span { font-size: 12.5px; color: var(--muted); }
+    .demo-btn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--yellow);
+      color: #111827;
+      font-weight: 900;
+      font-size: 14.5px;
+      cursor: pointer;
+    }
+    .demo-btn:hover { filter: brightness(0.95); }
+
+    /* Split Workspace (PC) & Mobile */
+    .workspace {
+      display: none;
+      height: calc(100vh - 54px);
+      grid-template-columns: 1.05fr 0.95fr;
+    }
+    .workspace.is-active { display: grid; }
+
+    /* Left: Original PDF */
+    .pdf-pane {
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      background: #0F1523;
+      overflow: hidden;
+    }
+    .pdf-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .pdf-nav { display: flex; align-items: center; gap: 8px; }
+    .pdf-stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+      gap: 12px;
+    }
+    .pdf-canvas-wrap {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      max-width: 100%;
+    }
+    .pdf-canvas-wrap canvas { display: block; max-width: 100%; height: auto; }
+    .pdf-quote-box {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(254, 240, 138, 0.14);
+      border: 1px solid rgba(254, 240, 138, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #FEF08A;
+      display: none;
+    }
+    .pdf-quote-box.is-show { display: block; }
+    .pdf-quote-box b { display: block; font-size: 11px; color: #FDE047; margin-bottom: 3px; }
+
+    /* Right: Vertical Shorts Feed */
+    .feed-pane {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      background: radial-gradient(circle at top, #172036 0%, #0B0F19 70%);
+      overflow: hidden;
+    }
+    .feed-scroll {
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      padding: 16px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .feed-scroll::-webkit-scrollbar { width: 0; }
+    .snap-slot {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      flex-shrink: 0;
+    }
+    .skip-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Quiz Card */
+    .quiz-card {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+    }
+    .quiz-badge {
+      display: inline-block;
+      background: #EFF6FF;
+      color: #2563EB;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .quiz-q { margin: 0 0 12px; font-size: 16px; font-weight: 800; line-height: 1.4; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+    .quiz-btn {
+      text-align: left;
+      border: 1.5px solid #E2E8F0;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .quiz-btn.is-right { background: #ECFDF5; border-color: #10B981; color: #065F46; }
+    .quiz-btn.is-wrong { background: #FEF2F2; border-color: #EF4444; color: #991B1B; }
+    .quiz-why {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      background: #F1F5F9;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .quiz-why.is-show { display: block; }
+
+    .loading-slot {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .load-more-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 225, 77, 0.4);
+      background: rgba(255, 225, 77, 0.12);
+      color: var(--yellow);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .workspace.is-active { grid-template-columns: 1fr; }
+      .pdf-pane { display: none; }
+      .pdf-pane.is-mobile-open {
+        display: flex;
+        position: fixed;
+        inset: 54px 0 0 0;
+        z-index: 50;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">StudyT<i>o</i>k <span class="pill">1쪽 썰 쇼츠</span></div>
+    <div class="hud">
+      <span id="hudCost" class="pill is-neon" style="display:none"></span>
+      <button id="mobilePdfBtn" class="btn-sm" style="display:none">원문 PDF 보기</button>
+      <button id="resetBtn" class="btn-sm" style="display:none">다른 PDF 올리기</button>
+    </div>
+  </header>
+
+  <main id="landing" class="landing">
+    <section class="hero">
+      <span class="hero-badge">Gemini 4 Hydrogen · Neon 캐시</span>
+      <h1>전공 PDF 넣으면<br>1쪽마다 도파민 썰 쇼츠</h1>
+      <p>왼쪽엔 원본 PDF 1쪽, 오른쪽엔 3-Beat 썰 쇼츠 + 인터랙티브 비주얼.<br>댓글·군더더기 없이 핵심만 스크롤하면서 공부해요.</p>
+      <label id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" accept="application/pdf" hidden />
+        <strong>PDF 파일 끌어다 놓기 (또는 클릭)</strong>
+        <span>서버에 PDF를 저장하지 않고 1쪽씩 잘라 쇼츠로 만듭니다</span>
+      </label>
+      <button id="demoBtn" class="demo-btn" type="button">샘플 전공 자료로 바로 체험하기 (API 키 없이 가능)</button>
+    </section>
+  </main>
+
+  <main id="workspace" class="workspace">
+    <section id="pdfPane" class="pdf-pane">
+      <div class="pdf-bar">
+        <strong id="pdfTitle">원본 PDF</strong>
+        <div class="pdf-nav">
+          <button id="prevPageBtn" class="btn-sm" type="button">◀</button>
+          <span id="pageIndicator">p.1 / 1</span>
+          <button id="nextPageBtn" class="btn-sm" type="button">▶</button>
+        </div>
+      </div>
+      <div class="pdf-stage">
+        <div id="pdfQuoteBox" class="pdf-quote-box">
+          <b>현재 쇼츠 원문 근거</b>
+          <span id="pdfQuoteText"></span>
+        </div>
+        <div class="pdf-canvas-wrap">
+          <canvas id="pdfCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="feed-pane">
+      <div id="feedScroll" class="feed-scroll"></div>
+    </section>
+  </main>
+
+  <script src="/v2/tg-visuals-v2.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+
+      var landing = document.getElementById("landing");
+      var workspace = document.getElementById("workspace");
+      var dropzone = document.getElementById("dropzone");
+      var fileInput = document.getElementById("fileInput");
+      var demoBtn = document.getElementById("demoBtn");
+      var resetBtn = document.getElementById("resetBtn");
+      var mobilePdfBtn = document.getElementById("mobilePdfBtn");
+      var pdfPane = document.getElementById("pdfPane");
+      var hudCost = document.getElementById("hudCost");
+
+      var pdfTitleEl = document.getElementById("pdfTitle");
+      var pageIndicator = document.getElementById("pageIndicator");
+      var prevPageBtn = document.getElementById("prevPageBtn");
+      var nextPageBtn = document.getElementById("nextPageBtn");
+      var pdfCanvas = document.getElementById("pdfCanvas");
+      var pdfQuoteBox = document.getElementById("pdfQuoteBox");
+      var pdfQuoteText = document.getElementById("pdfQuoteText");
+      var feedScroll = document.getElementById("feedScroll");
+
+      var state = {
+        pdfDoc: null,
+        totalPages: 0,
+        currentPage: 1,
+        loadedUpTo: 0,
+        isDemo: false,
+        client: null,
+        renderedPages: new Set(),
+      };
+
+      /* ---------- PDF Rendering ---------- */
+      async function renderPdfPage(pageNum, quote) {
+        state.currentPage = pageNum;
+        pageIndicator.textContent = "p." + pageNum + " / " + state.totalPages;
+        if (quote) {
+          pdfQuoteText.textContent = '"' + quote + '"';
+          pdfQuoteBox.classList.add("is-show");
+        } else {
+          pdfQuoteBox.classList.remove("is-show");
+        }
+
+        if (!state.pdfDoc) {
+          // Demo fallback canvas
+          var ctx = pdfCanvas.getContext("2d");
+          pdfCanvas.width = 540; pdfCanvas.height = 700;
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 540, 700);
+          ctx.fillStyle = "#0F172A"; ctx.font = "bold 20px Pretendard, sans-serif";
+          ctx.fillText("파생증권론 강의노트 — p." + pageNum, 36, 56);
+          ctx.fillStyle = "#334155"; ctx.font = "15px Pretendard, sans-serif";
+          var demoLines = DEMO_TEXTS[pageNum] || [];
+          demoLines.forEach(function (ln, i) { ctx.fillText(ln, 36, 110 + i * 28); });
+          if (quote) {
+            ctx.fillStyle = "rgba(254, 240, 138, 0.6)";
+            ctx.fillRect(32, 230, 476, 36);
+            ctx.fillStyle = "#111827"; ctx.font = "bold 14px Pretendard, sans-serif";
+            ctx.fillText("형광펜: " + quote.slice(0, 38), 40, 253);
+          }
+          return;
+        }
+
+        var page = await state.pdfDoc.getPage(pageNum);
+        var vp = page.getViewport({ scale: 1.45 });
+        pdfCanvas.width = vp.width;
+        pdfCanvas.height = vp.height;
+        await page.render({ canvasContext: pdfCanvas.getContext("2d"), viewport: vp }).promise;
+      }
+
+      prevPageBtn.addEventListener("click", function () {
+        if (state.currentPage > 1) renderPdfPage(state.currentPage - 1);
+      });
+      nextPageBtn.addEventListener("click", function () {
+        if (state.currentPage < state.totalPages) renderPdfPage(state.currentPage + 1);
+      });
+      mobilePdfBtn.addEventListener("click", function () {
+        pdfPane.classList.toggle("is-mobile-open");
+      });
+      resetBtn.addEventListener("click", function () {
+        location.reload();
+      });
+
+      /* ---------- Quiz Card Builder ---------- */
+      function buildQuizCard(quiz, pageNum) {
+        var card = document.createElement("article");
+        card.className = "quiz-card snap-slot";
+        card.dataset.page = String(pageNum);
+        var opts = quiz.type === "ox" ? ["O (맞다)", "X (틀리다)"] : (quiz.opts || []);
+        card.innerHTML =
+          '<span class="quiz-badge">p.' + pageNum + " · 3초 확인 퀴즈</span>" +
+          '<p class="quiz-q">' + quiz.q + "</p>" +
+          '<div class="quiz-opts">' +
+            opts.map(function (o, idx) {
+              return '<button type="button" class="quiz-btn" data-idx="' + idx + '">' + o + "</button>";
+            }).join("") +
+          "</div>" +
+          '<div class="quiz-why"></div>';
+
+        var whyEl = card.querySelector(".quiz-why");
+        card.querySelectorAll(".quiz-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var idx = Number(btn.dataset.idx);
+            var isCorrect = quiz.type === "ox" ? ((idx === 0) === Boolean(quiz.a)) : (idx === Number(quiz.a));
+            btn.classList.add(isCorrect ? "is-right" : "is-wrong");
+            whyEl.innerHTML = (isCorrect ? "<b>정답!</b> " : "<b>오답 함정!</b> ") + (quiz.why || "");
+            whyEl.classList.add("is-show");
+          });
+        });
+        return card;
+      }
+
+      /* ---------- Append Page Shorts to Feed ---------- */
+      function appendPageRecords(pageRecords) {
+        var oldMore = document.getElementById("loadMoreSlot");
+        if (oldMore) oldMore.remove();
+
+        pageRecords.forEach(function (rec) {
+          if (state.renderedPages.has(rec.page)) return;
+          state.renderedPages.add(rec.page);
+          state.loadedUpTo = Math.max(state.loadedUpTo, rec.page);
+
+          if (rec.skip || !rec.shorts || !rec.shorts.length) {
+            var sk = document.createElement("div");
+            sk.className = "skip-card snap-slot";
+            sk.dataset.page = String(rec.page);
+            sk.innerHTML = "<span>p." + rec.page + "</span><span>" + (rec.skipReason || "넘어가요") + "</span>";
+            feedScroll.appendChild(sk);
+            return;
+          }
+
+          rec.shorts.forEach(function (sh) {
+            var card = StudyTokV2.renderDopamineShort(sh, rec.page, function (src) {
+              renderPdfPage(src.page, src.quote);
+              if (window.innerWidth <= 960) pdfPane.classList.add("is-mobile-open");
+            });
+            card.classList.add("snap-slot");
+            card.dataset.quote = sh.sourceQuote || "";
+            feedScroll.appendChild(card);
+
+            if (sh.quiz) {
+              feedScroll.appendChild(buildQuizCard(sh.quiz, rec.page));
+            }
+          });
+        });
+
+        if (state.loadedUpTo < state.totalPages && !state.isDemo) {
+          var more = document.createElement("div");
+          more.id = "loadMoreSlot";
+          more.className = "snap-slot";
+          var nextFrom = state.loadedUpTo + 1;
+          var nextTo = Math.min(state.totalPages, state.loadedUpTo + 5);
+          more.innerHTML = '<button class="load-more-btn" type="button">다음 ' + nextFrom + "~" + nextTo + "쪽 쇼츠 만들기</button>";
+          more.querySelector("button").addEventListener("click", function () {
+            loadNextBatch(nextFrom);
+          });
+          feedScroll.appendChild(more);
+        }
+      }
+
+      /* ---------- Auto-Sync Left PDF on Scroll ---------- */
+      var scrollTimer = null;
+      feedScroll.addEventListener("scroll", function () {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+          var boxTop = feedScroll.getBoundingClientRect().top;
+          var best = null, bestDist = Infinity;
+          feedScroll.querySelectorAll("[data-page]").forEach(function (el) {
+            var d = Math.abs(el.getBoundingClientRect().top - boxTop);
+            if (d < bestDist) { bestDist = d; best = el; }
+          });
+          if (best) {
+            var p = Number(best.dataset.page);
+            var q = best.dataset.quote || "";
+            if (p && p !== state.currentPage) renderPdfPage(p, q);
+          }
+        }, 120);
+      });
+
+      /* ---------- PDF Extraction & 5-Page Mini-Batch ---------- */
+      async function getPageSlice(pageNum) {
+        var page = await state.pdfDoc.getPage(pageNum);
+        var tc = await page.getTextContent();
+        var text = tc.items.map(function (it) { return it.str; }).join(" ").replace(/\s+/g, " ").trim();
+        var slice = { page: pageNum, text: text };
+
+        // If page has very little text (likely diagram/chart/scan), attach compressed JPEG
+        if (text.replace(/\s/g, "").length < 100) {
+          var vp = page.getViewport({ scale: 1.0 });
+          var c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          var dataUrl = c.toDataURL("image/jpeg", 0.72);
+          slice.image = { type: "image/jpeg", data: dataUrl.split(",")[1] };
+        }
+        return slice;
+      }
+
+      async function loadNextBatch(startPage) {
+        var loader = document.createElement("div");
+        loader.className = "loading-slot";
+        loader.textContent = "p." + startPage + "~" + Math.min(state.totalPages, startPage + 4) + " 썰 쇼츠 굽는 중 (Gemini 4 Hydrogen)...";
+        var oldMore = document.getElementById("loadMoreSlot");
+        if (oldMore) oldMore.replaceWith(loader);
+        else feedScroll.appendChild(loader);
+
+        try {
+          var res = await state.client.loadWindow(startPage, getPageSlice, state.totalPages);
+          loader.remove();
+          if (res && res.pages) appendPageRecords(res.pages);
+          if (res && res.pdfSummary) {
+            hudCost.style.display = "inline-block";
+            hudCost.textContent = "Neon 캐시 " + res.pdfSummary.cachedPages + "쪽 · 누적 $" + res.pdfSummary.totalUsd;
+          }
+          state.client.prefetchNext(Math.min(state.totalPages, startPage + 4), getPageSlice, state.totalPages);
+        } catch (err) {
+          loader.textContent = "오류: " + (err.message || err);
+        }
+      }
+
+      async function startRealPdf(file) {
+        var buf = await file.arrayBuffer();
+        var pdfHash = await StudyTokV2.hashArrayBuffer(buf);
+        state.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+        state.totalPages = state.pdfDoc.numPages;
+        state.isDemo = false;
+
+        pdfTitleEl.textContent = file.name;
+        landing.style.display = "none";
+        workspace.classList.add("is-active");
+        resetBtn.style.display = "inline-block";
+        if (window.innerWidth <= 960) mobilePdfBtn.style.display = "inline-block";
+
+        state.client = StudyTokV2.createPageClient({ pdfHash: pdfHash, title: file.name, batchSize: 5 });
+        await renderPdfPage(1);
+        await loadNextBatch(1);
+      }
+
+      /* ---------- File Upload Events ---------- */
+      dropzone.addEventListener("dragover", function (e) { e.preventDefault(); dropzone.classList.add("is-drag"); });
+      dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("is-drag"); });
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault(); dropzone.classList.remove("is-drag");
+        if (e.dataTransfer.files[0]) startRealPdf(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files[0]) startRealPdf(fileInput.files[0]);
+      });
+
+      /* ---------- Built-in Sample Demo (No API Key Needed) ---------- */
+      var DEMO_TEXTS = {
+        1: [
+          "1. 선물(Futures)과 옵션(Option)의 손익 구조 비교",
+          "선물계약 매도 포지션은 기초자산 가격이 오를수록",
+          "손실이 이론상 무한대로 커질 수 있다.",
+          "반면 콜옵션 매수자는 프리미엄만 포기하면 된다.",
+        ],
+        2: [
+          "2. 풋-콜 패리티 (Put-Call Parity): C + PV(K) = P + S",
+          "유럽형 옵션에서 같은 행사가(K)와 만기(T)를 가지면",
+          "콜옵션과 현금 결합 = 풋옵션과 주식 결합과 가치가 같다.",
+          "등호가 깨지면 무위험 차익거래(Arbitrage)가 발생한다.",
+        ],
+      };
+
+      var DEMO_PAGES = [
+        {
+          page: 1,
+          skip: false,
+          shorts: [
+            {
+              id: "demo-p1",
+              hook: "알바비 50만 원 넣었다가 마이너스 통장 뜬 썰",
+              title: "선물 매도, 손실 무한대인 이유",
+              tag: "시험 포인트",
+              beats: [
+                { role: "setup", text: "콜옵션은 망해도 낸 돈만 날리면 끝인데, 선물은 아예 판이 다름." },
+                { role: "twist", text: "가격 떡상하면 ==만기일에 비싸게 사서 싸게 넘겨야 함==. 상한선이 없음." },
+                { role: "dock", text: "교수님이 기말에서 '옵션 매수자 손실'이랑 바꿔서 함정 파는 1순위임." },
+              ],
+              analogy: {
+                scene: "리셀가 10만 원일 때 예약 판매 받았는데, 발매 날 200만 원으로 떡상해서 내 돈 보태 사다 주는 꼴",
+                limit: "실제 선물은 매일 정산해서 증거금 깨지면 강제 청산됨",
+              },
+              visual: {
+                type: "vs_battle",
+                look: { bg: "#111318", title: "#FFE14D", hook: "#FFFFFF", panel: "#FFFFFF", accent: "#EF4444" },
+                data: {
+                  left: { name: "옵션 매수", stat: "손실 제한", sub: "프리미엄만 날림" },
+                  right: { name: "선물 매도", stat: "손실 무한대", sub: "오르는 만큼 물어냄" },
+                  winner: "시험 출제 1순위: ==의무 vs 권리== 차이",
+                },
+              },
+              keep: "선물 매도 = 가격 상승 시 손실 무한대",
+              sourceQuote: "선물계약 매도 포지션은 기초자산 가격이 오를수록 손실이 이론상 무한대로 커질 수 있다.",
+              quiz: {
+                type: "ox",
+                q: "선물 매도자는 기초자산 가격이 아무리 올라도 계약금만큼만 손해를 본다.",
+                a: false,
+                why: "손실이 프리미엄으로 제한되는 쪽은 옵션 매수자이고, 선물 매도자는 가격 상승분만큼 무한대 손실이 날 수 있습니다.",
+              },
+            },
+          ],
+        },
+        {
+          page: 2,
+          skip: false,
+          shorts: [
+            {
+              id: "demo-p2",
+              hook: "이 공식 하나로 공짜 돈 버는 법이 있다고?",
+              title: "풋-콜 패리티, 등호 깨지면 꿀통",
+              tag: "공식",
+              beats: [
+                { role: "setup", text: "콜옵션이랑 풋옵션이 따로 노는 것 같아도 사실 같은 집안임." },
+                { role: "twist", text: "==C + PV(K) = P + S== 양쪽 가격이 다르면 싼 쪽 사고 비싼 쪽 팔면 됨." },
+                { role: "dock", text: "단, 조기 행사가 안 되는 유럽형 옵션에서만 성립한다는 게 핵심 조건임." },
+              ],
+              analogy: {
+                scene: "배달앱 두 곳에서 똑같은 치킨 세트 가격이 다를 때, 싼 데서 사서 비싼 데 되파는 구조",
+                limit: "실제 시장은 0.1초 만에 균형이 맞춰져 차익거래 기회가 사라짐",
+              },
+              visual: {
+                type: "formula_xray",
+                look: { bg: "#1E1B4B", title: "#FFE14D", hook: "#E0E7FF", panel: "#FFFFFF", accent: "#4F46E5" },
+                data: {
+                  formula: "C + PV(K) = P + S",
+                  parts: [
+                    { sym: "C", mean: "콜옵션 가격 (살 권리)" },
+                    { sym: "PV(K)", mean: "행사가격의 현재가치" },
+                    { sym: "P", mean: "풋옵션 가격 (팔 권리)" },
+                    { sym: "S", mean: "현재 주식 가격" },
+                  ],
+                },
+              },
+              keep: "C + PV(K) = P + S (유럽형 옵션)",
+              sourceQuote: "유럽형 옵션에서 같은 행사가(K)와 만기(T)를 가지면 콜옵션과 현금 결합 = 풋옵션과 주식 결합과 가치가 같다.",
+            },
+          ],
+        },
+      ];
+
+      demoBtn.addEventListener("click", function () {
+        state.isDemo = true;
+        state.pdfDoc = null;
+        state.totalPages = 2;
+        pdfTitleEl.textContent = "파생증권론 샘플.pdf";
+        landing.style.display = "none";
+        workspace.classList.add("is-active");
+        resetBtn.style.display = "inline-block";
+        hudCost.style.display = "inline-block";
+        hudCost.textContent = "체험 모드 · 비용 $0";
+        if (window.innerWidth <= 960) mobilePdfBtn.style.display = "inline-block";
+        renderPdfPage(1, DEMO_PAGES[0].shorts[0].sourceQuote);
+        appendPageRecords(DEMO_PAGES);
+      });
+    })();
+  </script>
+</body>
+</html>

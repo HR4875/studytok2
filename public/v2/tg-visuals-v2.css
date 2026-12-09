@@ -1,0 +1,204 @@
+/* StudyTok v2: 8-Type Interactive Shorts Visuals + 3-Beat Dopamine Card */
+.stv2-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--stv2-panel, #ffffff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  font-family: "Pretendard", "Wanted Sans", system-ui, sans-serif;
+  color: #111827;
+}
+.stv2-top {
+  background: var(--stv2-bg, #111318);
+  padding: 16px 18px 14px;
+}
+.stv2-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 6px;
+}
+.stv2-tag {
+  background: var(--stv2-accent, #2563EB);
+  color: #fff;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+.stv2-hook {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--stv2-hook, #ffffff);
+  line-height: 1.35;
+}
+.stv2-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--stv2-title, #FFE14D);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.stv2-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stv2-hl {
+  background: #FEF08A;
+  color: #111827;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 800;
+}
+
+/* 3-Beat Ssul */
+.stv2-beats { display: flex; flex-direction: column; gap: 7px; }
+.stv2-beat {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.48;
+  animation: stv2Rise 0.35s ease both;
+  animation-delay: calc(var(--st-i, 0) * 180ms);
+}
+.stv2-beat-twist { font-weight: 700; color: #0F172A; }
+.stv2-beat-dock {
+  background: #F1F5F9;
+  border-left: 3px solid var(--stv2-accent, #2563EB);
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+
+/* Analogy, Keep, Comments */
+.stv2-ana {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+}
+.stv2-ana-k {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--stv2-accent, #2563EB);
+  margin-bottom: 3px;
+}
+.stv2-ana p { margin: 0 0 4px; line-height: 1.4; }
+.stv2-ana small { color: #64748B; font-size: 12px; }
+.stv2-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #111827;
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+.stv2-keep span {
+  background: #FFE14D;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.stv2-cmts { display: flex; flex-direction: column; gap: 5px; }
+.stv2-cmt {
+  background: #F3F4F6;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  color: #374151;
+}
+.stv2-cmt b { color: #111827; margin-right: 4px; }
+.stv2-foot {
+  padding: 0 16px 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+.stv2-src-btn {
+  border: 1px solid #CBD5E1;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* Visual 1: VS Battle */
+.stv2-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.stv2-vs-card { background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 10px; text-align: center; }
+.stv2-vs-r { border-color: var(--stv2-accent, #2563EB); background: #EFF6FF; }
+.stv2-vs-name { font-size: 12px; font-weight: 700; color: #64748B; }
+.stv2-vs-stat { font-size: 16px; font-weight: 900; color: #0F172A; margin: 4px 0 2px; }
+.stv2-vs-sub { font-size: 11.5px; color: #475569; }
+.stv2-vs-badge { background: #111827; color: #FFE14D; font-weight: 900; font-size: 12px; padding: 5px 7px; border-radius: 999px; }
+.stv2-vs-win { margin-top: 6px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--stv2-accent, #2563EB); }
+
+/* Visual 2: DM Chat */
+.stv2-chat { display: flex; flex-direction: column; gap: 7px; background: #E2E8F0; padding: 10px; border-radius: 12px; }
+.stv2-msg { display: flex; flex-direction: column; max-width: 85%; animation: stv2Rise 0.3s ease both; animation-delay: calc(var(--st-i, 0) * 140ms); }
+.stv2-msg-r { align-self: flex-end; align-items: flex-end; }
+.stv2-msg-who { font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px; }
+.stv2-msg-bub { background: #fff; padding: 7px 10px; border-radius: 12px; font-size: 13px; line-height: 1.35; }
+.stv2-msg-r .stv2-msg-bub { background: #FFE14D; color: #111827; font-weight: 600; }
+
+/* Visual 3: Payoff Chart */
+.stv2-chart { background: #F8FAFC; border-radius: 12px; padding: 8px; border: 1px solid #E2E8F0; }
+.stv2-chart-svg { width: 100%; height: auto; display: block; }
+.stv2-chart-foot { display: flex; gap: 10px; justify-content: center; margin-top: 4px; font-size: 11.5px; color: #475569; }
+.stv2-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.stv2-callout { margin-top: 6px; text-align: center; font-size: 12px; font-weight: 700; color: #0F172A; }
+
+/* Visual 4: Metric Bar */
+.stv2-bars { display: flex; flex-direction: column; gap: 8px; }
+.stv2-bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 3px; }
+.stv2-bar-track { height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+.stv2-bar-fill { height: 100%; background: #94A3B8; border-radius: 999px; transition: width 0.5s ease; }
+.stv2-bar-fill.is-hi { background: var(--stv2-accent, #2563EB); }
+
+/* Visual 5: Timeline Flow */
+.stv2-flow { display: flex; flex-direction: column; gap: 8px; }
+.stv2-step { display: flex; gap: 10px; align-items: flex-start; }
+.stv2-step-badge { background: var(--stv2-accent, #2563EB); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; flex-shrink: 0; }
+.stv2-step-body b { font-size: 13.5px; display: block; }
+.stv2-step-body p { margin: 2px 0 0; font-size: 12px; color: #475569; }
+
+/* Visual 6: Formula X-Ray */
+.stv2-xray { background: #0F172A; color: #fff; border-radius: 12px; padding: 12px; }
+.stv2-xray-eq { font-family: ui-monospace, monospace; font-size: 17px; font-weight: 800; color: #FFE14D; text-align: center; margin-bottom: 10px; }
+.stv2-xray-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stv2-xray-item { background: rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+.stv2-xray-sym { font-weight: 900; color: #93C5FD; margin-right: 5px; }
+
+/* Visual 7: Trap Alert */
+.stv2-trap { display: flex; flex-direction: column; gap: 7px; }
+.stv2-trap-box { border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.stv2-trap-box span { font-size: 11px; font-weight: 800; display: block; margin-bottom: 2px; }
+.stv2-trap-box p { margin: 0; font-weight: 600; }
+.stv2-trap-box.is-bad { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+.stv2-trap-box.is-ok { background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; }
+.stv2-trap-tip { font-size: 12px; font-weight: 700; color: #334155; text-align: center; }
+
+/* Visual 8: Zoom Number */
+.stv2-zoom { background: #111827; color: #fff; border-radius: 14px; padding: 18px 14px; text-align: center; }
+.stv2-zoom-label { font-size: 12px; color: #94A3B8; font-weight: 700; }
+.stv2-zoom-big { font-size: 36px; font-weight: 900; color: #FFE14D; letter-spacing: -0.03em; margin: 4px 0; }
+.stv2-zoom-sub { font-size: 13px; color: #E2E8F0; }
+
+@keyframes stv2Rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
